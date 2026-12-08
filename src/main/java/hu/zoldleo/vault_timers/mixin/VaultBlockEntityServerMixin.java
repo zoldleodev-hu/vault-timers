@@ -19,8 +19,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(VaultBlockEntity.Server.class)
 public class VaultBlockEntityServerMixin {
     @Inject(method = "tryInsertKey", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/vault/VaultServerData;addToRewardedPlayers(Lnet/minecraft/world/entity/player/Player;)V"))
-    private static void setOminous(ServerLevel level, BlockPos pos, BlockState state, VaultConfig config, VaultServerData serverData, VaultSharedData sharedData, Player player, ItemStack stack, CallbackInfo ci) {
-        if (serverData instanceof TimerVaultServerData data)
-            data.ominous = state.getValue(VaultBlock.OMINOUS);
+    private static void setOminous(ServerLevel serverLevel, BlockPos pos, BlockState blockState, VaultConfig config, VaultServerData serverData, VaultSharedData sharedData, Player player, ItemStack stackToInsert, CallbackInfo ci) {
+        if (serverData instanceof TimerVaultServerData data && data.shouldCacheOminous) {
+            data.ominous = blockState.getValue(VaultBlock.OMINOUS);
+            data.shouldCacheOminous = false;
+        }
     }
 }
