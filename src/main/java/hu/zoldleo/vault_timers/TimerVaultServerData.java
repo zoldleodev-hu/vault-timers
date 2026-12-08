@@ -17,17 +17,16 @@ import java.util.UUID;
 public class TimerVaultServerData extends VaultServerData {
     public static Codec<TimerVaultServerData> CODEC = RecordCodecBuilder.create((instance) -> instance.group(UUIDUtil.CODEC_LINKED_SET.lenientOptionalFieldOf("rewarded_players", Set.of()).forGetter((data) -> data.playerTimers.keySet()), Codec.LONG.listOf().lenientOptionalFieldOf("player_timers", List.of()).forGetter((data) -> new ArrayList<>(data.playerTimers.values())), Codec.LONG.lenientOptionalFieldOf("state_updating_resumes_at", 0L).forGetter((data) -> data.stateUpdatingResumesAt), ItemStack.CODEC.listOf().lenientOptionalFieldOf("items_to_eject", List.of()).forGetter((data) -> data.itemsToEject), Codec.INT.lenientOptionalFieldOf("total_ejections_needed", 0).forGetter((data) -> data.totalEjectionsNeeded)).apply(instance, TimerVaultServerData::new));
     public Object2LongLinkedOpenHashMap<UUID> playerTimers = new Object2LongLinkedOpenHashMap<>();
+    public boolean shouldCacheOminous = true;
     public boolean ominous = false;
 
     public TimerVaultServerData(Set<UUID> players, List<Long> timers, long stateUpdatingResumesAt, List<ItemStack> itemsToEject, int totalEjectionsNeeded) {
         UUID[] playerArray = players.toArray(new UUID[0]);
         Long[] timerArray = timers.toArray(new Long[0]);
-        for (int i = 0; i < playerArray.length; i++) {
-            if (i < timerArray.length)
-                playerTimers.put(playerArray[i], timerArray[i].longValue());
-            else
-                playerTimers.put(playerArray[i], 0L);
-        }
+        int len = Math.min(playerArray.length, timerArray.length);
+        playerTimers.ensureCapacity(len);
+        for (int i = 0; i < len; i++)
+            playerTimers.put(playerArray[i], timerArray[i].longValue());
         this.stateUpdatingResumesAt = stateUpdatingResumesAt;
         this.itemsToEject.addAll(itemsToEject);
         this.totalEjectionsNeeded = totalEjectionsNeeded;
@@ -63,12 +62,10 @@ public class TimerVaultServerData extends VaultServerData {
         stateUpdatingResumesAt = other.stateUpdatingResumesAt();
         itemsToEject.clear();
         itemsToEject.addAll(other.itemsToEject);
-        playerTimers.clear();
         if (other instanceof TimerVaultServerData data) {
-            playerTimers.putAll(data.playerTimers);
+            playerTimers = data.playerTimers.clone();
             return;
         }
-        for (UUID uuid : other.rewardedPlayers)
-            playerTimers.put(uuid, 0L);
+        playerTimers.clear();
     }
 }
